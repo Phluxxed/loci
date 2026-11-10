@@ -1,0 +1,60 @@
+[
+  {
+    "id": "stale-source-references",
+    "query": "What checks happen when an earlier source reference is used after it may have expired or its indexed file has changed?",
+    "expected_files": [
+      "src/loci/storage/source_refs.py",
+      "src/loci/retrieval_io.py"
+    ],
+    "evidence": [
+      {
+        "file": "src/loci/storage/source_refs.py",
+        "line": 149,
+        "behavior": "resolve rejects malformed, missing or expired handles and validates the stored payload, repository identity, canonical encoding, and handle digest."
+      },
+      {
+        "file": "src/loci/retrieval_io.py",
+        "line": 118,
+        "behavior": "read_source accepts indexed source and recognized resolver-control files only when their current indexed hash matches the reference; a mismatch raises SOURCE_STALE."
+      }
+    ]
+  },
+  {
+    "id": "resolver-control-source-changes",
+    "query": "How does reading an extent from a resolver control file differ from ordinary indexed source, especially after that file changes?",
+    "expected_files": [
+      "src/loci/retrieval_io.py"
+    ],
+    "evidence": [
+      {
+        "file": "src/loci/retrieval_io.py",
+        "line": 109,
+        "behavior": "_control_files collects known manifest paths and resolution-control files referenced by graph records."
+      },
+      {
+        "file": "src/loci/retrieval_io.py",
+        "line": 118,
+        "behavior": "read_source allows a resolver-control file absent from the ordinary file-hash map using the graph input hash, then rejects it with SOURCE_STALE if the reference hash differs."
+      }
+    ]
+  },
+  {
+    "id": "bounded-graph-output",
+    "query": "When a retrieval finds more graph context than can fit in its response, what limits decide which evidence is kept and how are omitted items reported?",
+    "expected_files": [
+      "src/loci/_retrieval_output.py"
+    ],
+    "evidence": [
+      {
+        "file": "src/loci/_retrieval_output.py",
+        "line": 17,
+        "behavior": "The fixed retrieval limits include maximum items, evidence bytes, and total output bytes."
+      },
+      {
+        "file": "src/loci/_retrieval_output.py",
+        "line": 124,
+        "behavior": "add rejects additions exceeding the item, evidence, or rendered-output budget and records the corresponding omission reason; finish rolls back snapshots until the response fits."
+      }
+    ]
+  }
+]

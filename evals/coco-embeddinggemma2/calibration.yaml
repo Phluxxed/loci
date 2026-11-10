@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+description: 'Scorer controls: expect one pass and three failures'
+prompts:
+- '{{candidate}}'
+providers:
+- echo
+defaultTest:
+  assert:
+  - type: javascript
+    value: file://score.js
+tests:
+- description: good
+  vars:
+    candidate: '{"type": "search", "success": true, "results": [{"file_path": "src/loci/storage/source_refs.py"},
+      {"file_path": "src/loci/retrieval_io.py"}]}'
+    expected:
+      files: &id001
+      - src/loci/storage/source_refs.py
+      - src/loci/retrieval_io.py
+- description: missing-required-file
+  vars:
+    candidate: '{"type": "search", "success": true, "results": [{"file_path": "src/loci/storage/source_refs.py"}]}'
+    expected:
+      files: *id001
+- description: irrelevant
+  vars:
+    candidate: '{"type": "search", "success": true, "results": [{"file_path": "unrelated.py"}]}'
+    expected:
+      files: *id001
+- description: malformed
+  vars:
+    candidate: not json
+    expected:
+      files: *id001

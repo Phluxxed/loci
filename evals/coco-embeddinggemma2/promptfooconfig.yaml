@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+description: CocoIndex Code + text-only EmbeddingGemma 2 source discovery smoke trial
+prompts:
+- '{{query}}'
+providers:
+- id: file://provider.py
+  label: coco-embeddinggemma2-cpu
+  config:
+    workers: 1
+    timeout: 120000
+defaultTest:
+  assert:
+  - type: javascript
+    value: file://score.js
+tests:
+- description: stale-source-references
+  vars:
+    query: What checks happen when an earlier source reference is used after it may
+      have expired or its indexed file has changed?
+    expected:
+      files:
+      - src/loci/storage/source_refs.py
+      - src/loci/retrieval_io.py
+- description: resolver-control-source-changes
+  vars:
+    query: How does reading an extent from a resolver control file differ from ordinary
+      indexed source, especially after that file changes?
+    expected:
+      files:
+      - src/loci/retrieval_io.py
+- description: bounded-graph-output
+  vars:
+    query: When a retrieval finds more graph context than can fit in its response,
+      what limits decide which evidence is kept and how are omitted items reported?
+    expected:
+      files:
+      - src/loci/_retrieval_output.py

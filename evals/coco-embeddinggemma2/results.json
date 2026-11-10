@@ -1,0 +1,203 @@
+{
+  "model_smoke": {
+    "model": "google/embeddinggemma-2",
+    "revision": "f9972ac22e696a105c482202646979e33e4b5a1e",
+    "device": "cpu",
+    "mps_available": false,
+    "parameters": 271002624,
+    "dtypes": [
+      "torch.float32"
+    ],
+    "modalities": [
+      "text"
+    ],
+    "dimensions": 768,
+    "prompts": {
+      "query": "task: code retrieval | query: ",
+      "document": "title: none | text: "
+    },
+    "finite": true,
+    "unit_norm": true,
+    "control_scores": [
+      0.7697924971580505,
+      0.5791595578193665
+    ],
+    "load_seconds": 4.391291332998662,
+    "total_seconds": 4.724016374999337,
+    "versions": {
+      "cocoindex-code": "0.2.43",
+      "cocoindex": "1.0.26",
+      "sentence-transformers": "6.2.0",
+      "transformers": "5.22.2",
+      "torch": "2.15.0"
+    }
+  },
+  "freeze": {
+    "cases_sha256": "ee91fdb484eda0c3a25c4f04a33f89d996bd28de9f227e6d94421f15e1b84f85",
+    "source_revision": "9655a287ca28d758a8848b6622887c54f8f81a41",
+    "top_k": 5,
+    "expected_files_policy": "all required files among five chunks; no per-question path filters; no retries or tuning after outcomes"
+  },
+  "index": {
+    "files_listed": 79,
+    "nonempty_files": 77,
+    "chunks": 2339,
+    "errors": 0,
+    "wall_seconds": 190.61
+  },
+  "calibration": {
+    "passes": 1,
+    "expected_failures": 3,
+    "errors": 0,
+    "initial_attempt": "Array-valued Promptfoo vars expanded into extra cases; preserved calibration.json, then wrapped expectations in an object before any scored retrieval run."
+  },
+  "results": [
+    {
+      "id": "stale-source-references",
+      "query": "What checks happen when an earlier source reference is used after it may have expired or its indexed file has changed?",
+      "expected_files": [
+        "src/loci/storage/source_refs.py",
+        "src/loci/retrieval_io.py"
+      ],
+      "pass": false,
+      "reason": "Missing required files in top five: src/loci/storage/source_refs.py",
+      "wall_seconds": 0.23134162499991362,
+      "top_five": [
+        {
+          "file_path": "src/loci/retrieval_io.py",
+          "language": "python",
+          "start_line": 125,
+          "end_line": 139,
+          "score": 0.8024023180289248
+        },
+        {
+          "file_path": "src/loci/graph/references.py",
+          "language": "python",
+          "start_line": 847,
+          "end_line": 862,
+          "score": 0.7924279738631963
+        },
+        {
+          "file_path": "src/loci/graph/_call_validation.py",
+          "language": "python",
+          "start_line": 69,
+          "end_line": 84,
+          "score": 0.7696742753009573
+        },
+        {
+          "file_path": "src/loci/retrieval_io.py",
+          "language": "python",
+          "start_line": 140,
+          "end_line": 152,
+          "score": 0.7689361192564945
+        },
+        {
+          "file_path": "src/loci/graph/_reference_validation.py",
+          "language": "python",
+          "start_line": 136,
+          "end_line": 150,
+          "score": 0.7676138735607125
+        }
+      ]
+    },
+    {
+      "id": "resolver-control-source-changes",
+      "query": "How does reading an extent from a resolver control file differ from ordinary indexed source, especially after that file changes?",
+      "expected_files": [
+        "src/loci/retrieval_io.py"
+      ],
+      "pass": true,
+      "reason": "All assertions passed",
+      "wall_seconds": 0.24434204199860687,
+      "top_five": [
+        {
+          "file_path": "src/loci/service.py",
+          "language": "python",
+          "start_line": 856,
+          "end_line": 878,
+          "score": 0.780361146986138
+        },
+        {
+          "file_path": "src/loci/service.py",
+          "language": "python",
+          "start_line": 879,
+          "end_line": 896,
+          "score": 0.7750774277636694
+        },
+        {
+          "file_path": "src/loci/retrieval_io.py",
+          "language": "python",
+          "start_line": 109,
+          "end_line": 125,
+          "score": 0.7718391813605887
+        },
+        {
+          "file_path": "src/loci/_retrieval_source.py",
+          "language": "python",
+          "start_line": 290,
+          "end_line": 305,
+          "score": 0.7683938162776656
+        },
+        {
+          "file_path": "src/loci/exploration.py",
+          "language": "python",
+          "start_line": 315,
+          "end_line": 337,
+          "score": 0.7593723230092948
+        }
+      ]
+    },
+    {
+      "id": "bounded-graph-output",
+      "query": "When a retrieval finds more graph context than can fit in its response, what limits decide which evidence is kept and how are omitted items reported?",
+      "expected_files": [
+        "src/loci/_retrieval_output.py"
+      ],
+      "pass": true,
+      "reason": "All assertions passed",
+      "wall_seconds": 0.22892879199935123,
+      "top_five": [
+        {
+          "file_path": "src/loci/_retrieval_output.py",
+          "language": "python",
+          "start_line": 1,
+          "end_line": 32,
+          "score": 0.7940521651053629
+        },
+        {
+          "file_path": "src/loci/_exploration_output.py",
+          "language": "python",
+          "start_line": 1,
+          "end_line": 20,
+          "score": 0.787121269839572
+        },
+        {
+          "file_path": "src/loci/graph/retrieval.py",
+          "language": "python",
+          "start_line": 534,
+          "end_line": 562,
+          "score": 0.7869834917852199
+        },
+        {
+          "file_path": "src/loci/type_context.py",
+          "language": "python",
+          "start_line": 148,
+          "end_line": 164,
+          "score": 0.785153939628854
+        },
+        {
+          "file_path": "src/loci/exploration.py",
+          "language": "python",
+          "start_line": 722,
+          "end_line": 730,
+          "score": 0.779678290440188
+        }
+      ]
+    }
+  ],
+  "stats": {
+    "successes": 2,
+    "failures": 1,
+    "errors": 0
+  }
+}
