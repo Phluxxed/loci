@@ -11,7 +11,7 @@ below.
 ## Objective
 
 Swift symbol extraction already works: a `LanguageSpec` at `src/loci/parser/languages.py:132-158` plus a
-`.swift` row in `EXTENSION_MAP` indexes 42,145 symbols across 4,505 files of `lott-ios`, and `outline`, `get`,
+`.swift` row in `EXTENSION_MAP` indexes 42,145 symbols across 4,505 files of `swift-app` (a private Swift codebase), and `outline`, `get`,
 `search` and `grep` all function. The graph layer does not: every Swift file raises during import or reference
 extraction, so `loci_graph_*` returns nothing and `graph_status` is pinned to `degraded` for any repository
 containing a single `.swift` file.
@@ -21,7 +21,7 @@ reference resolution, and a `healthy` graph status.
 
 ### Why this is worth doing
 
-Measured on `lott-ios` against ground truth (13,631 line-level citations in 96 human-written feature specs, each
+Measured on `swift-app` against ground truth (13,631 line-level citations in 96 human-written feature specs, each
 naming the exact files it drew on):
 
 | | |
@@ -45,7 +45,7 @@ today. This is a property of the architecture, not of the Swift implementation, 
 
 ## What landed, and where the spec was wrong
 
-Measured, not estimated. All figures are `lott-ios` after the work below.
+Measured, not estimated. All figures are `swift-app` after the work below.
 
 | | |
 |---|---|
@@ -113,7 +113,7 @@ Both surface via `service.py:346-350` → `_extraction_diagnostic` (`service.py:
 
 1. `_extract_swift_import()` in `parser/imports.py`, returning `list[RawImport]`. Swift imports are flat module
    names — `import Foundation`, `@preconcurrency import RxSwift`, and submodule form `import UIKit.UIView`. 12,268
-   of them in `lott-ios`. One `ImportBinding` per import with `kind="module"`, `module_level=True`.
+   of them in `swift-app`. One `ImportBinding` per import with `kind="module"`, `module_level=True`.
 2. Add `"swift"` to `_import_is_module_level` (`parser/imports.py:893-905`) — it falls through to `False`, which
    would mark every binding non-module-level. `_import_scope_node` (`:908-925`) can keep the file-root default.
 3. `_collect_swift_context()` registered in `parser/_binding_context.py:146-153`, plus `callable_types` (`:236-242`)
@@ -128,7 +128,7 @@ Both surface via `service.py:346-350` → `_extraction_diagnostic` (`service.py:
    `healthy`.
 6. Bump `EXTRACTOR_VERSION` (`src/loci/storage/index_store.py:29`, currently 12) to force reindex.
 7. Correct the existing `LanguageSpec`: `extension` and `actor` both currently report `kind="class"`. Split them —
-   `lott-ios` has 2,623 extensions and 30 actors.
+   `swift-app` has 2,623 extensions and 30 actors.
 
 ### ⚠ The trap that must be handled first
 
@@ -148,13 +148,13 @@ own, with the existing Rust tests as the guard.
 
 ### Acceptance
 
-- `loci index` over `lott-ios` reports `graph_status: "healthy"`, zero `GRAPH_*_EXTRACTION_FAILED` diagnostics.
+- `loci index` over `swift-app` reports `graph_status: "healthy"`, zero `GRAPH_*_EXTRACTION_FAILED` diagnostics.
 - 12,268 Swift `ImportRecord`s exist, all `status="unresolved"`, `reason="external"`.
 - Existing Go/Rust/JS/Python graph tests unchanged and passing.
 
 ### Verify
 
-`.venv/bin/pytest tests/parser tests/graph -q` plus `loci index <lott-ios> | jq '.graph_status, .graph_diagnostics|length'`
+`.venv/bin/pytest tests/parser tests/graph -q` plus `loci index <swift-app> | jq '.graph_status, .graph_diagnostics|length'`
 
 ---
 
@@ -188,7 +188,7 @@ importable across a module boundary. And a `swift` branch in `_path_observation`
 `Package.swift` → target index, `kind="module"` node synthesis, module-level import edges. Mirror
 `graph/go_modules.py` (1,145 lines) — that is the realistic size.
 
-`lott-ios` has 51 `Package.swift` files plus one `.xcodeproj`. A package declares `targets: [.target(name:…)]`
+`swift-app` has 51 `Package.swift` files plus one `.xcodeproj`. A package declares `targets: [.target(name:…)]`
 with an optional `path:`, defaulting to `Sources/<target>`; dependencies are `.product(name:package:)` or bare
 target-name strings. Targets, paths and inter-module dependencies are all extractable — `Package.swift` is itself
 Swift, so the grammar already in place parses it.
@@ -213,13 +213,13 @@ Swift, so the grammar already in place parses it.
 
 ### Acceptance
 
-- All 51 `lott-ios` packages resolve to module nodes with correct target→directory mappings.
-- `import LegacyLottoKit` from an app-target file produces a resolved import edge to that module node.
+- All 51 `swift-app` packages resolve to module nodes with correct target→directory mappings.
+- `import LegacyKit` from an app-target file produces a resolved import edge to that module node.
 - A `Package.swift` that computes its targets dynamically yields `unsupported_configuration`, not a crash.
 
 ### Stage 1 landed — manifest reader and module index
 
-`src/loci/graph/swift_modules.py`. Measured over `lott-ios`, 2026-08-25:
+`src/loci/graph/swift_modules.py`. Measured over `swift-app`, 2026-08-25:
 
 | | |
 |---|---|
@@ -235,22 +235,22 @@ dependencies, which correctly stay `external`.
 
 Four problems, all genuine, none a crash:
 
-- `DangerSwiftPeriphery/Package.swift` builds its target list as
+- One vendored package's `Package.swift` builds its target list as
   `[.target(...)] + developTargets`, where `developTargets` is computed from a
   variable. This is risk 1 above, occurring exactly once in 51 manifests. The
   whole package is refused as `unsupported_configuration` rather than
   partially read — a partial read silently omits targets.
-- `LottoRESTUtil` declares two targets and ships no sources at all
+- `RESTUtil` declares two targets and ships no sources at all
   (`target_directory_missing`). The module nodes are kept, since the module is
   still importable, with `has_sources: false`.
-- `LottoRESTConfig` is declared by two different manifests, so an `import` of
+- `RESTConfig` is declared by two different manifests, so an `import` of
   that name cannot be attributed. Both are dropped, not arbitrated.
 
 Two layout details the plan did not anticipate, both found by measurement:
 
 - A target with no `path:` does not always live in `Sources/<name>`. SwiftPM
   also accepts the bare `Sources` directory when the package declares one
-  target of that class, which is how `FeatureRetail` and several others are
+  target of that class, which is how one feature package and several others are
   laid out. Without that fallback, 15 of 103 targets resolved to nothing.
 - `path: ""` means the package directory, and appears in this corpus.
 
@@ -263,12 +263,12 @@ list as target declarations — eight false modules. A test pins the scoping.
 
 `ImportTargetKind` gains `"module"`, `ImportRecord` gains `target_module`, and
 a Swift `import` naming a declared target resolves to that module node. A
-declaration import (`import struct LottoCore.Ticket`) still names its module
+declaration import (`import struct CoreKit.Item`) still names its module
 first, so the leading dotted component is the module either way.
 
 | | before | after |
 |---|---:|---:|
-| Swift imports recorded (lott-ios) | 12,062 | 12,062 |
+| Swift imports recorded (swift-app) | 12,062 | 12,062 |
 | Resolved | ~0 | 5,029 |
 | Module import edges | 0 | 5,011 |
 
@@ -294,7 +294,7 @@ Cross-module reference and call resolution: `_swift_references.py`, mirroring `g
 visibility rules from `swift-local`.
 
 Swift's hard case, and it has no analogue in Go: **2,623 extensions spread 1,232 distinct types across arbitrary
-files** in `lott-ios` — `ScreenFactory` is extended in 113 separate places. A type's members are not one
+files** in `swift-app` — one factory type is extended in 113 separate places. A type's members are not one
 contiguous span, so `(module_id, name)` may legitimately map to many files. Decide explicitly whether an
 extension member resolves to the extension's own span or to the base type's declaration, and record `ambiguous`
 rather than guessing when both are plausible.
@@ -309,7 +309,7 @@ binding in the file, and `graph/_swift_references.py` picks the one module whose
 surface declares that name.
 
 Three decisions the code had to make, each settled by measurement over
-`lott-ios` rather than by preference:
+`swift-app` rather than by preference:
 
 1. **An `extension` never exports the name it extends.** `extension Alpha` does
    not declare `Alpha`, so recording it as an export mapped one importable name
@@ -330,7 +330,7 @@ Three decisions the code had to make, each settled by measurement over
    declared *internally* in the own module is still a residual gap, since
    internal declarations are not in the surface.
 
-Measured on `lott-ios` (4,410 of 4,486 files parsed):
+Measured on `swift-app` (4,410 of 4,486 files parsed):
 
 | | Before `swift-resolve` | After |
 |---|---:|---:|
@@ -345,7 +345,7 @@ Two defects in already-committed `swift-modules` surfaced here and are fixed:
 - `_read_control_candidate` returns `(bytes, relative_path)`, but the caller
   named the second element `content_hash`. Every `Package.swift` input hash and
   every module node's `content_hash` was the manifest's path. `loci index` over
-  `lott-ios` failed outright on the state round-trip (`Invalid graph input
+  `swift-app` failed outright on the state round-trip (`Invalid graph input
   hash`). Now hashed with `hashlib.sha256`, pinned by a test.
 - `_is_synthetic_symbol` did not recognise `kind="module"` or
   `swift_module_node`, so a module node was treated as a source symbol needing a
@@ -354,7 +354,7 @@ Two defects in already-committed `swift-modules` surfaced here and are fixed:
 
 ### Acceptance — this is the eval, and it has real ground truth
 
-The 96 finished feature specs in `palo-discovery` cite 13,631 exact `file#Lnnn` locations. For the 65% of cited
+The 96 finished feature specs in `spec-repo` cite 13,631 exact `file#Lnnn` locations. For the 65% of cited
 file-pairs that cross a module boundary, measure what share the graph recovers as edges.
 
 - Target: recover ≥50% of cross-module cited pairs as `references` or `calls` edges.
@@ -365,7 +365,7 @@ file-pairs that cross a module boundary, measure what share the graph recovers a
 #### Result — the target was unreachable by construction
 
 Built and run over the 99 features in
-`palo-discovery/docs/pforensic-out/lott-ios/domains`, 13,237 `file#Lnnn`
+`spec-repo/domains`, 13,237 `file#Lnnn`
 citations across 2,647 distinct Swift files, all of them indexed.
 
 | | |
@@ -423,7 +423,7 @@ Three details the grammar forced:
   name, so its declaration is `path[1]`, not `path[0]`. Resolving it as
   `path[0]` produced 2,245 spurious `target_not_indexed` records.
 
-Measured on `lott-ios`:
+Measured on `swift-app`:
 
 | | Bare names only | With type positions |
 |---|---:|---:|
@@ -485,7 +485,7 @@ connected.
 Each was invisible to the tests that shipped with it, and each now has one:
 
 1. Manifest `content_hash` held the manifest's *path*, so `loci index` over
-   `lott-ios` failed outright on the state round-trip.
+   `swift-app` failed outright on the state round-trip.
 2. `_is_synthetic_symbol` and `_is_synthetic_node` did not recognise
    `kind="module"` or `swift_module_node`, so a module node was treated as a
    source symbol needing a file node.
@@ -555,7 +555,7 @@ across two, JS's ~2,770 across three — Swift lands between Go and Rust.
    file is always the importer. Those 44.9% therefore resolve with **no** synthesized app-target
    module, and the ceiling stays near 65%. Module synthesis is an optimisation, not a gate.
 2. Ship `swift-extract` alone first to clear the `degraded` status, or hold everything until `swift-resolve`?
-3. Is the ≥50% cross-module citation-recovery target the right bar, and is `lott-ios` the right eval corpus given
+3. Is the ≥50% cross-module citation-recovery target the right bar, and is `swift-app` the right eval corpus given
    it is the only large Swift repo we have ground truth for?
 
 ## After implementation: member-scope resolution
@@ -563,7 +563,7 @@ across two, JS's ~2,770 across three — Swift lands between Go and Rust.
 Not Swift work, and deliberately out of scope here — recorded because `swift-local` is what exposed
 it.
 
-Over `lott-ios`, 126,897 Swift call sites yield 656 resolved. The reason is not Swift: a call's
+Over `swift-app`, 126,897 Swift call sites yield 656 resolved. The reason is not Swift: a call's
 candidates come only from import bindings and file-scope lexical bindings, so loci has no concept of
 **member scope** at all. A bare `record(value)` inside `Widget`, meaning `self.record`, has nowhere
 to resolve to, and neither does `self.record()`. Every language whose dominant call form is a method
