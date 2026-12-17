@@ -339,14 +339,14 @@ def _swift_repo(root: Path) -> None:
         """// swift-tools-version:5.9
 import PackageDescription
 
-let package = Package(name: "Core", targets: [.target(name: "LottoCore")])
+let package = Package(name: "Core", targets: [.target(name: "CoreKit")])
 """,
-        sources=("Sources/LottoCore/core.swift",),
+        sources=("Sources/CoreKit/core.swift",),
     )
     app = root / "App"
     app.mkdir(parents=True, exist_ok=True)
     (app / "main.swift").write_text(
-        "import Foundation\nimport LottoCore\nimport struct LottoCore.Ticket\n",
+        "import Foundation\nimport CoreKit\nimport struct CoreKit.Ticket\n",
         encoding="utf-8",
     )
 
@@ -389,8 +389,8 @@ def test_a_swift_import_of_a_declared_target_resolves_to_its_module(tmp_path: Pa
     }
     assert outcomes == {
         "Foundation": ("unresolved", None, None),
-        "LottoCore": ("resolved", "module", "LottoCore"),
-        "LottoCore.Ticket": ("resolved", "module", "LottoCore"),
+        "CoreKit": ("resolved", "module", "CoreKit"),
+        "CoreKit.Ticket": ("resolved", "module", "CoreKit"),
     }
 
     edges = materialize_import_edges(
@@ -399,7 +399,7 @@ def test_a_swift_import_of_a_declared_target_resolves_to_its_module(tmp_path: Pa
         swift_modules=build.index,
     )
     assert [(edge.type, edge.to_id) for edge in edges] == [
-        ("imports", make_swift_module_id("Core", "LottoCore"))
+        ("imports", make_swift_module_id("Core", "CoreKit"))
     ]
     assert edges[0].resolution == "import-resolved"
     assert edges[0].evidence.file == "App/main.swift"
@@ -475,7 +475,7 @@ def test_a_module_edge_is_rejected_when_its_endpoint_is_not_a_module_node(
         file_nodes=file_nodes,
         swift_modules=build.index,
     )
-    module = build.index.modules_by_name["LottoCore"]
+    module = build.index.modules_by_name["CoreKit"]
     nodes = {
         file_node.id: file_node.to_dict(),
         module.id: module.to_dict(),
