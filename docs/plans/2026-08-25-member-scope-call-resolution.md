@@ -82,7 +82,7 @@ below and listed here:
 
 Measured 2026-08-25 by running `extract_import_batch` directly over each corpus
 and tallying `callee_form` and `local_binding_state`. Swift corpus is
-`~/work/references/lott-ios`; Python corpus is loci's own `src/loci`.
+`swift-app`, a private Swift codebase; Python corpus is loci's own `src/loci`.
 
 ### Swift — 4,410 files parsed, 126,406 call sites
 
@@ -317,7 +317,7 @@ These are additive to persisted models and therefore need an
 qualified name `Widget` and kind `class` — one for the declaration, one for the
 `extension Widget` block. Their ids do not collide: `_dedupe_ids`
 (`src/loci/parser/extractor.py:1363`) appends a `~N` suffix, giving
-`…::Widget#class` and `…::Widget#class~1`. Scanned across the whole lott-ios
+`…::Widget#class` and `…::Widget#class~1`. Scanned across the whole swift-app
 corpus (4,486 files, 36,932 symbols) and loci's own source, there are zero id
 collisions, so nothing is being lost today.
 
@@ -355,7 +355,7 @@ indexes must be rebuilt.
 | Corpus | definite before | definite after | absent before | absent after |
 |---|---:|---:|---:|---:|
 | Python (`src/loci`, 9,335 sites) | 374 | 2,171 | 5,312 | 3,516 |
-| Swift (lott-ios, 126,406 sites) | 592 | 592 | 60,112 | 60,112 |
+| Swift (swift-app, 126,406 sites) | 592 | 592 | 60,112 | 60,112 |
 
 **Consequence for the rest of this plan.** Swift gained nothing, so its 17,346
 bare-lowercase unresolved calls are *not* forward references — they are member
@@ -390,7 +390,7 @@ Measured yield over the same corpora:
 
 | Corpus | definite local | definite member | ambiguous member |
 |---|---:|---:|---:|
-| Swift (lott-ios, 126,406 sites) | 592 | 8,240 | 567 |
+| Swift (swift-app, 126,406 sites) | 592 | 8,240 | 567 |
 | Python (`src/loci`, 9,418 sites) | 2,177 | 80 | 0 |
 
 The Python figure is low because loci's own source is mostly module-level
@@ -454,7 +454,7 @@ resolver version belongs in Task 7.
 
 | Corpus | resolved before | resolved after | local basis | member basis |
 |---|---:|---:|---:|---:|
-| Swift (lott-ios, 126,406 sites) | 586 | 8,820 | 586 | 8,234 |
+| Swift (swift-app, 126,406 sites) | 586 | 8,820 | 586 | 8,234 |
 | Python (`src/loci`, 9,437 sites) | 2,183 | 2,263 | 2,183 | 80 |
 
 Swift resolved calls rise 15-fold. The remaining Swift unresolved mass is
@@ -496,7 +496,7 @@ output.
 
 | Corpus | resolved before | resolved after | member basis | `unsupported_callee` |
 |---|---:|---:|---:|---:|
-| Swift (lott-ios, 126,406 sites) | 8,820 | 9,932 | 9,346 | 21,926 → 20,097 |
+| Swift (swift-app, 126,406 sites) | 8,820 | 9,932 | 9,346 | 21,926 → 20,097 |
 
 1,829 `self.` call sites were observed, against a prediction of 2,084; the
 difference is the 76 files that fail to parse at all. Of those 1,829: 1,112
@@ -578,7 +578,7 @@ Generalising the initializer name to `_INITIALIZER_NAMES` (`init` for Swift,
 earlier, which had hardcoded `init` and so never resolved a Python
 `Widget()` across modules.
 
-Measured over `lott-ios`, resolved calls by basis:
+Measured over `swift-app`, resolved calls by basis:
 
 | Basis | Swift | Python |
 |---|---:|---:|
@@ -657,18 +657,18 @@ built, and the measurement killed it.
 
 | Corpus | definite member calls | name collisions | genuine shadows |
 |---|---:|---:|---:|
-| Swift (lott-ios) | 9,352 | 3 | 1 |
+| Swift (swift-app) | 9,352 | 3 | 1 |
 | Python (`src/loci`) | 80 | 0 | 0 |
 
 A first count said 314 Swift collisions. That was a measurement error worth
 recording: it walked the whole type body, so it swept up local `let` bindings
-inside method bodies. `let degrees = degrees(fromRadians: yaw)` is not a
+inside method bodies. `let size = size(of: item)` is not a
 property shadowing a method — the local is not in scope in its own initialiser,
 so the call resolves to the method and loci is already right. Restricting the
 scan to direct children of the type body drops 314 to 3.
 
 Of those 3, only one is a genuine shadow —
-`PurchaseErrorView.swift:35`, where `actionButtonDidTap?()` calls a
+one view file, where `didTap?()` calls a
 `(() -> Void)?` property from inside the same-named `@IBAction` method, and
 loci draws a false self-recursive edge. The other two are a
 `CurrentValueSubject` constant and a computed `NSAttributedString` property,
